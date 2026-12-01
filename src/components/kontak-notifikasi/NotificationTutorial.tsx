@@ -67,13 +67,22 @@ export default function NotificationTutorial() {
             </div>
           </div>
           <div className="space-y-1.5 text-xs text-gray-600">
-            <p className="font-semibold text-gray-800">Langkah-langkah:</p>
-            <ol className="list-decimal list-inside space-y-1 pl-1">
-              <li>Cari bot <strong>@Sipetani_bot</strong> di aplikasi Telegram atau klik tombol Buka Bot di atas.</li>
-              <li>Kirim perintah <code className="bg-gray-100 px-1 py-0.5 rounded text-gray-800 font-mono">/start</code> atau klik <strong>Start</strong>.</li>
-              <li>Bot akan merespons dengan menampilkan <strong>Telegram Chat ID</strong> Anda.</li>
-              <li>Salin ID tersebut ke kolom <em>Telegram Chat ID</em> di samping dan aktifkan toggle.</li>
-            </ol>
+           <p className="font-semibold text-gray-800">Langkah-langkah:</p>
+  <ol className="list-decimal list-inside space-y-1 pl-1">
+    <li>
+      Cari bot <strong>@userinfobot</strong> di Telegram, lalu kirim perintah{" "}
+      <code className="bg-gray-100 px-1 py-0.5 rounded text-gray-800 font-mono">/start</code>{" "}
+      untuk mendapatkan angka <strong>Id</strong> (Telegram Chat ID) Anda.
+    </li>
+    <li>
+      Buka bot <strong>@Sipetani_bot</strong> (atau klik tombol <em>Buka Bot</em> di atas) dan klik{" "}
+      <strong>Start</strong> agar bot diizinkan mengirim notifikasi ke akun Anda.
+    </li>
+    <li>
+      Salin angka <strong>Chat ID</strong> dari <strong>@userinfobot</strong> ke kolom{" "}
+      <em>Telegram Chat ID</em> di samping, aktifkan toggle, lalu klik <strong>Simpan</strong>.
+    </li>
+  </ol>
           </div>
         </div>
       ) : (
