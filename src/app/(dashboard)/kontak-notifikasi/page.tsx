@@ -49,7 +49,10 @@ export default function KontakPage() {
               <input type="text" value={f.wa} onChange={e => setF({...f, wa: e.target.value})} placeholder="+62..." className="w-full px-4 py-2.5 rounded-xl border border-[#E5E7EB] text-sm bg-white text-gray-900 font-semibold focus:ring-2 focus:ring-[#0F4C29] focus:outline-none" />
             </div>
             <div className="p-3 rounded-xl bg-[#F6F8F7] border border-[#E5E7EB] flex items-center justify-between">
-              <div className="flex items-center space-x-2"><MessageSquare className="w-5 h-5 text-emerald-600" /><span className="text-sm font-semibold">WhatsApp Bot</span></div>
+              <div className="flex items-center space-x-2">
+                <MessageSquare className="w-5 h-5 text-emerald-600" />
+                <span className="text-sm font-semibold text-gray-900">WhatsApp Bot</span>
+              </div>
               <input type="checkbox" checked={f.waAct} onChange={e => setF({...f, waAct: e.target.checked})} className="w-4 h-4 accent-[#0F4C29]" />
             </div>
             <div>
@@ -57,7 +60,10 @@ export default function KontakPage() {
               <input type="text" value={f.tg} onChange={e => setF({...f, tg: e.target.value})} placeholder="ID..." className="w-full px-4 py-2.5 rounded-xl border border-[#E5E7EB] text-sm bg-white text-gray-900 font-semibold focus:ring-2 focus:ring-[#0F4C29] focus:outline-none" />
             </div>
             <div className="p-3 rounded-xl bg-[#F6F8F7] border border-[#E5E7EB] flex items-center justify-between">
-              <div className="flex items-center space-x-2"><Send className="w-5 h-5 text-blue-600" /><span className="text-sm font-semibold">Telegram Bot</span></div>
+              <div className="flex items-center space-x-2">
+                <Send className="w-5 h-5 text-blue-600" />
+                <span className="text-sm font-semibold text-gray-900">Telegram Bot</span>
+              </div>
               <input type="checkbox" checked={f.tgAct} onChange={e => setF({...f, tgAct: e.target.checked})} className="w-4 h-4 accent-[#0F4C29]" />
             </div>
             <button type="submit" disabled={sav} className="w-full py-3 bg-[#0F4C29] text-white font-semibold rounded-xl hover:bg-[#0B3A1F] text-sm disabled:opacity-50">
@@ -82,4 +88,5 @@ export default function KontakPage() {
     </div>
   )
 }
+
 
