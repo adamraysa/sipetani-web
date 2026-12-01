@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react'
 import { MessageSquare, Send, Bell, ShieldAlert } from 'lucide-react'
 import ConfirmModal from '@/components/ui/ConfirmModal'
+import NotificationTutorial from '@/components/kontak-notifikasi/NotificationTutorial'
 
 export default function KontakPage() {
   const [load, setLoad] = useState(true), [sav, setSav] = useState(false)
@@ -45,7 +46,7 @@ export default function KontakPage() {
           <form onSubmit={handleSub} className="space-y-4">
             <div>
               <label className="block text-xs font-bold text-gray-700 uppercase mb-1">WhatsApp</label>
-              <input type="text" value={f.wa} onChange={e => setF({...f, wa: e.target.value})} placeholder="+62..." className="w-full px-4 py-2 rounded-xl border border-[#E5E7EB] text-sm bg-[#F6F8F7]" />
+              <input type="text" value={f.wa} onChange={e => setF({...f, wa: e.target.value})} placeholder="+62..." className="w-full px-4 py-2.5 rounded-xl border border-[#E5E7EB] text-sm bg-white text-gray-900 font-semibold focus:ring-2 focus:ring-[#0F4C29] focus:outline-none" />
             </div>
             <div className="p-3 rounded-xl bg-[#F6F8F7] border border-[#E5E7EB] flex items-center justify-between">
               <div className="flex items-center space-x-2"><MessageSquare className="w-5 h-5 text-emerald-600" /><span className="text-sm font-semibold">WhatsApp Bot</span></div>
@@ -53,7 +54,7 @@ export default function KontakPage() {
             </div>
             <div>
               <label className="block text-xs font-bold text-gray-700 uppercase mb-1">Telegram Chat ID</label>
-              <input type="text" value={f.tg} onChange={e => setF({...f, tg: e.target.value})} placeholder="ID..." className="w-full px-4 py-2 rounded-xl border border-[#E5E7EB] text-sm bg-[#F6F8F7]" />
+              <input type="text" value={f.tg} onChange={e => setF({...f, tg: e.target.value})} placeholder="ID..." className="w-full px-4 py-2.5 rounded-xl border border-[#E5E7EB] text-sm bg-white text-gray-900 font-semibold focus:ring-2 focus:ring-[#0F4C29] focus:outline-none" />
             </div>
             <div className="p-3 rounded-xl bg-[#F6F8F7] border border-[#E5E7EB] flex items-center justify-between">
               <div className="flex items-center space-x-2"><Send className="w-5 h-5 text-blue-600" /><span className="text-sm font-semibold">Telegram Bot</span></div>
@@ -74,9 +75,11 @@ export default function KontakPage() {
               <p className="text-xs text-gray-500 italic pt-1">Buka ventilasi atau exhaust.</p>
             </div>
           </div>
+          <NotificationTutorial />
         </div>
       </div>
       <ConfirmModal isOpen={mod} title="Kontak tersimpan" message="Kontak notifikasi berhasil diperbarui." confirmText="OK" type="success" onConfirm={() => setMod(false)} onCancel={() => setMod(false)} />
     </div>
   )
 }
+
