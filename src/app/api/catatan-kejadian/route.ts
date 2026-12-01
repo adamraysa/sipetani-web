@@ -1,6 +1,7 @@
 import { NextResponse, NextRequest } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getSession } from '@/lib/auth'
+import { Prisma } from '@prisma/client'
 
 export async function GET(request: NextRequest) {
   try {
@@ -12,7 +13,7 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams
     const kategori = searchParams.get('kategori') || 'Semua'
 
-    const whereClause: any = { gudangId: 1 }
+    const whereClause: Prisma.CatatanKejadianWhereInput = { gudangId: 1 }
     if (kategori && kategori !== 'Semua' && kategori !== 'Semua kejadian') {
       whereClause.kategori = kategori
     }

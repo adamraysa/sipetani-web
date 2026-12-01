@@ -2,10 +2,38 @@
 import React, { useEffect, useState } from 'react'
 import { AlertTriangle, CheckCircle2, ShieldAlert, Clock } from 'lucide-react'
 
+interface RekomendasiTindakan {
+  nomor: string
+  judul: string
+  deskripsi: string
+}
+
+interface RiwayatPeringatanItem {
+  id: number
+  parameter: string
+  nilai: string
+  waktuKejadian: string
+  status: string
+}
+
+interface PeringatanAktif {
+  sedangBahaya: boolean
+  parameter: string | null
+  nilaiTerukur: string | null
+  batasAman: string | null
+  waktuKejadian: string | null
+}
+
+interface PeringatanData {
+  peringatanAktif: PeringatanAktif
+  rekomendasiTindakan: RekomendasiTindakan[]
+  riwayatPeringatan: RiwayatPeringatanItem[]
+}
+
 export default function PeringatanPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [data, setData] = useState<any>(null)
+  const [data, setData] = useState<PeringatanData | null>(null)
 
   useEffect(() => {
     fetch('/api/peringatan')
@@ -60,7 +88,7 @@ export default function PeringatanPage() {
               <h2 className="text-lg font-bold text-gray-900">Lakukan pemeriksaan manual</h2>
             </div>
             <div className="space-y-3">
-              {rekomendasiTindakan.map((item: any) => (
+              {rekomendasiTindakan.map((item: RekomendasiTindakan) => (
                 <div key={item.nomor} className="p-4 rounded-xl bg-[#F6F8F7] border border-[#E5E7EB] flex items-start space-x-4">
                   <span className="text-base font-bold text-[#0F4C29] bg-emerald-100 px-2.5 py-1 rounded-lg">{item.nomor}</span>
                   <div>
@@ -82,7 +110,7 @@ export default function PeringatanPage() {
             {riwayatPeringatan.length === 0 ? (
               <p className="text-sm text-gray-500 text-center py-6">Belum ada riwayat peringatan.</p>
             ) : (
-              riwayatPeringatan.map((r: any) => {
+              riwayatPeringatan.map((r: RiwayatPeringatanItem) => {
                 const isB = r.status === 'Lewati Batas Aman'
                 const dt = new Date(r.waktuKejadian)
                 return (

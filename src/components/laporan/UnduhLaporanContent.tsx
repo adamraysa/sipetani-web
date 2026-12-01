@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { Download, Calendar, Filter } from 'lucide-react'
 import LaporanTable from './LaporanTable'
 import ConfirmModal from '@/components/ui/ConfirmModal'
@@ -24,11 +24,7 @@ export default function UnduhLaporanContent() {
   const [loading, setLoading] = useState(false)
   const [modalState, setModalState] = useState({ isOpen: false, title: '', message: '' })
 
-  useEffect(() => {
-    fetchReportData()
-  }, [startDate, endDate, status, page])
-
-  const fetchReportData = async () => {
+  const fetchReportData = useCallback(async () => {
     try {
       setLoading(true)
       const q = new URLSearchParams({ startDate, endDate, status, page: page.toString(), limit: limit.toString() })
@@ -45,7 +41,11 @@ export default function UnduhLaporanContent() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [startDate, endDate, status, page, limit])
+
+  useEffect(() => {
+    fetchReportData()
+  }, [fetchReportData])
 
   const handleExport = async (format: 'CSV' | 'PDF') => {
     try {

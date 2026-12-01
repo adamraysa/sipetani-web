@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getSession } from '@/lib/auth'
-import { formatWibIso, formatWibDisplay, getMinuteDifference } from '@/lib/time'
+import { formatWibIso, getMinuteDifference } from '@/lib/time'
 
 export async function GET(request: Request) {
   try {

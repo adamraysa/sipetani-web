@@ -3,7 +3,7 @@
 import React, { useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { Cpu, Menu as MenuIcon, X, LogOut, ChevronDown, ShieldCheck, User } from 'lucide-react'
+import { Cpu, Menu as MenuIcon, X, ChevronDown } from 'lucide-react'
 import { NAVIGATION_ITEMS } from '@/lib/navigation'
 
 interface MobileNavProps {

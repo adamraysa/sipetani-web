@@ -1,6 +1,7 @@
 import { NextResponse, NextRequest } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getSession } from '@/lib/auth'
+import { Prisma } from '@prisma/client'
 
 export async function GET(request: NextRequest) {
   try {
@@ -41,7 +42,7 @@ export async function GET(request: NextRequest) {
       })
     }
 
-    const whereClause: any = { sensorId: sensor.id }
+    const whereClause: Prisma.DataTelemetriWhereInput = { sensorId: sensor.id }
 
     if (startDateStr && endDateStr) {
       const start = new Date(`${startDateStr}T00:00:00+07:00`)
