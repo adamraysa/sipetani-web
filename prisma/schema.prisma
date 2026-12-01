@@ -1,0 +1,138 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  SUPERADMIN
+  CLIENT
+}
+
+enum StatusKondisi {
+  BELUM_TERPANTAU
+  AMAN
+  BAHAYA
+  OFFLINE
+}
+
+model User {
+  id          Int      @id @default(autoincrement())
+  nama        String
+  email       String   @unique
+  password    String
+  role        Role     @default(CLIENT)
+  statusAktif Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Gudang {
+  id               Int                @id @default(autoincrement())
+  namaGudang       String
+  lokasi           String
+  jenisKomoditas   String
+  statusKondisi    StatusKondisi      @default(BELUM_TERPANTAU)
+  updatedAt        DateTime           @updatedAt
+  nodeSensor       NodeSensor?
+  threshold        Threshold?
+  kontakNotifikasi KontakNotifikasi[]
+  catatanKejadian  CatatanKejadian[]
+  laporan          Laporan[]
+}
+
+model NodeSensor {
+  id                 Int             @id @default(autoincrement())
+  gudangId           Int             @unique
+  kodePerangkat      String          @unique @default("ESP32-GUDANG-01")
+  tipeSensor         String          @default("DHT22")
+  deviceToken        String          @unique
+  waktuTerakhirAktif DateTime?
+  gudang             Gudang          @relation(fields: [gudangId], references: [id], onDelete: Cascade)
+  dataTelemetri      DataTelemetri[]
+}
+
+model DataTelemetri {
+  id              Int          @id @default(autoincrement())
+  sensorId        Int
+  suhu            Float
+  kelembapan      Float
+  isAlert         Boolean      @default(false)
+  statusEvaluasi  String       @default("Aman")
+  waktuPencatatan DateTime     @default(now())
+  sensor          NodeSensor   @relation(fields: [sensorId], references: [id], onDelete: Cascade)
+  notifikasi      Notifikasi[]
+
+  @@index([waktuPencatatan])
+  @@index([sensorId, waktuPencatatan])
+}
+
+model Threshold {
+  id                 Int      @id @default(autoincrement())
+  gudangId           Int      @unique
+  suhuMinimum        Float    @default(18.0)
+  suhuMaksimum       Float    @default(30.0)
+  kelembapanMinimum  Float    @default(55.0)
+  kelembapanMaksimum Float    @default(70.0)
+  jedaCooldownMenit  Int      @default(10)
+  updatedAt          DateTime @updatedAt
+  gudang             Gudang   @relation(fields: [gudangId], references: [id], onDelete: Cascade)
+}
+
+model KontakNotifikasi {
+  id             Int      @id @default(autoincrement())
+  gudangId       Int
+  namaKontak     String
+  nomorWhatsApp  String?
+  whatsappAktif  Boolean  @default(true)
+  telegramChatId String?
+  telegramAktif  Boolean  @default(true)
+  updatedAt      DateTime @updatedAt
+  gudang         Gudang   @relation(fields: [gudangId], references: [id], onDelete: Cascade)
+}
+
+model Notifikasi {
+  id               Int            @id @default(autoincrement())
+  telemetriId      Int?
+  pesan            String         @db.Text
+  kanal            String
+  waktuKirim       DateTime       @default(now())
+  statusPengiriman String
+  telemetri        DataTelemetri? @relation(fields: [telemetriId], references: [id], onDelete: SetNull)
+
+  @@index([statusPengiriman, waktuKirim])
+}
+
+model CatatanKejadian {
+  id            Int      @id @default(autoincrement())
+  gudangId      Int
+  kategori      String
+  judul         String
+  deskripsi     String
+  waktuKejadian DateTime @default(now())
+  gudang        Gudang   @relation(fields: [gudangId], references: [id], onDelete: Cascade)
+
+  @@index([waktuKejadian])
+  @@index([kategori])
+}
+
+model Laporan {
+  id            Int      @id @default(autoincrement())
+  gudangId      Int
+  tanggalMulai  DateTime
+  tanggalAkhir  DateTime
+  formatFile    String
+  tanggalDibuat DateTime @default(now())
+  gudang        Gudang   @relation(fields: [gudangId], references: [id], onDelete: Cascade)
+}
+

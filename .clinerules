@@ -1,0 +1,10 @@
+# SIPETANI Project Rules
+- Stack: Next.js 15 (App Router, TypeScript strict), Tailwind CSS, Prisma ORM v6, PostgreSQL (Supabase).
+- Database Access: Gunakan HANYA Prisma Client melalui singleton `src/lib/prisma.ts`. Dilarang menggunakan `@supabase/supabase-js` atau Supabase Auth.
+- Scope Lock: Hanya 1 Gudang (`id = 1`), 1 NodeSensor (`ESP32-GUDANG-01`), dan 2 peran (`SUPERADMIN`, `CLIENT`). Jangan membuat fitur multi-gudang atau input manual Catatan Kejadian.
+- Timezone: Seluruh format tanggal/jam tampilan wajib menggunakan zona waktu WIB (`Asia/Jakarta`).
+- UI Theme: Primary `#0F4C29` (hijau hutan), Active Nav `#B7F0B1`, Background `#F6F8F7`, Card `#FFFFFF` dengan `rounded-2xl` dan border `#E5E7EB`.
+- API Standard: Seluruh Route Handlers wajib mengikuti struktur request/response pada `@docs/API_CONTRACT.md` dan skema tabel pada `@docs/DATABASE_SPEC.md`.
+- Security: Jangan pernah membaca, mencetak, atau memodifikasi file `.env`.
+- File Size & Modularity: Dilarang keras menulis file lebih dari 180 baris. Pecah halaman kompleks menjadi komponen-komponen kecil terpisah di `src/components/` (maksimal 150 baris per file).
+- No Temp Chunks: Dilarang membuat file sementara seperti `partA`, `partB`, atau `chunk` untuk menggabungkan kode. Jika file terlalu besar, pecah menjadi beberapa sub-komponen React terlebih dahulu.
