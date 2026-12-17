@@ -61,8 +61,8 @@ export async function sendAlertNotification({
 
   // 2. WhatsApp
   if (whatsappAktif && whatsappNomor) {
-    if (!waUrl || waUrl.trim() === '') {
-      // Simulation mode
+    if (!waUrl || waUrl.trim() === '' || !waToken || waToken.trim() === '') {
+      // Simulation mode if either URL or Token is missing
       console.log(`[SIMULATION WhatsApp] Sending to ${whatsappNomor}: ${pesan}`)
       await prisma.notifikasi.create({
         data: {
@@ -74,19 +74,37 @@ export async function sendAlertNotification({
       })
     } else {
       try {
-        const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-        if (waToken) {
-          headers['Authorization'] = `Bearer ${waToken}`
+        // Normalisasi nomor telepon tujuan
+        let target = whatsappNomor.replace(/[\s\-+]/g, '')
+        if (target.startsWith('08')) {
+          target = '628' + target.slice(2)
         }
+
         const res = await fetch(waUrl, {
           method: 'POST',
-          headers,
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': waToken,
+          },
           body: JSON.stringify({
-            phone: whatsappNomor,
+            target,
             message: pesan,
           }),
         })
-        const statusPengiriman = res.ok ? 'Terkirim' : 'Gagal'
+
+        let data: any = {}
+        try {
+          data = await res.json()
+        } catch {
+          // ignore non-json response
+        }
+
+        const isSuccess = res.ok && data.status !== false
+        if (!isSuccess && data.reason) {
+          console.error('WhatsApp notification error reason:', data.reason)
+        }
+
+        const statusPengiriman = isSuccess ? 'Terkirim' : 'Gagal'
 
         await prisma.notifikasi.create({
           data: {
