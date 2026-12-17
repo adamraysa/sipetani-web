@@ -9,6 +9,55 @@ interface NotificationPayload {
   telegramAktif?: boolean
 }
 
+export interface NotificationResult {
+  telegramSent: boolean
+  whatsappSent: boolean
+  anySent: boolean
+}
+
+interface TelegramResponse {
+  ok?: boolean
+  description?: string
+}
+
+interface FonnteResponse {
+  status?: boolean
+  reason?: string
+}
+
+function normalizeWhatsAppTarget(raw: string): string {
+  const digits = raw.replace(/\D/g, '')
+  return digits.startsWith('0') ? '62' + digits.slice(1) : digits
+}
+
+function formatWhatsAppMessage(html: string): string {
+  return html
+    .replace(/<\/?(?:b|strong)>/gi, '*')
+    .replace(/<\/?(?:i|em)>/gi, '_')
+}
+
+async function saveNotificationLog(
+  telemetriId: number | undefined,
+  pesan: string,
+  kanal: 'Telegram' | 'WhatsApp',
+  statusPengiriman: 'Terkirim' | 'Gagal' | 'Simulasi',
+) {
+  try {
+    await prisma.notifikasi.create({
+      data: {
+        telemetriId: telemetriId ?? null,
+        pesan,
+        kanal,
+        statusPengiriman,
+      },
+    })
+  } catch (error: unknown) {
+    console.error(
+      `Failed saving ${kanal} notification log:`,
+      error instanceof Error ? error.message : String(error),
+    )
+  }
+}
 
 export async function sendAlertNotification({
   pesan,
@@ -17,10 +66,13 @@ export async function sendAlertNotification({
   telegramChatId,
   whatsappAktif = true,
   telegramAktif = true,
-}: NotificationPayload) {
-  const tgToken = process.env.TELEGRAM_BOT_TOKEN
-  const waUrl = process.env.WHATSAPP_GATEWAY_URL
-  const waToken = process.env.WHATSAPP_GATEWAY_TOKEN
+}: NotificationPayload): Promise<NotificationResult> {
+  const tgToken = process.env.TELEGRAM_BOT_TOKEN?.trim()
+  const waUrl = process.env.WHATSAPP_GATEWAY_URL?.trim()
+  const waToken = process.env.WHATSAPP_GATEWAY_TOKEN?.trim()
+
+  let telegramSent = false
+  let whatsappSent = false
 
   // 1. Telegram
   if (telegramAktif && telegramChatId && tgToken) {
@@ -30,101 +82,86 @@ export async function sendAlertNotification({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          chat_id: telegramChatId,
+          chat_id: telegramChatId.trim(),
           text: pesan,
           parse_mode: 'HTML',
         }),
+        signal: AbortSignal.timeout(10000),
       })
-      const data = (await res.json()) as { ok?: boolean }
-      const statusPengiriman = res.ok && data.ok ? 'Terkirim' : 'Gagal'
 
-      await prisma.notifikasi.create({
-        data: {
-          telemetriId: telemetriId ?? null,
-          pesan,
-          kanal: 'Telegram',
-          statusPengiriman,
-        },
-      })
+      let data: TelegramResponse = {}
+      try {
+        data = (await res.json()) as TelegramResponse
+      } catch {
+        // biarkan kosong jika respons bukan JSON
+      }
+
+      telegramSent = res.ok && data.ok === true
+      if (telegramSent) {
+        console.log(`[Telegram] Terkirim (http=${res.status}, telemetriId=${telemetriId ?? '-'})`)
+      } else {
+        console.error(`[Telegram] Gagal (http=${res.status}, desc=${data.description ?? '-'})`)
+      }
+
+      await saveNotificationLog(telemetriId, pesan, 'Telegram', telegramSent ? 'Terkirim' : 'Gagal')
     } catch (error: unknown) {
       console.error('Telegram notification error:', error instanceof Error ? error.message : String(error))
-      await prisma.notifikasi.create({
-        data: {
-          telemetriId: telemetriId ?? null,
-          pesan,
-          kanal: 'Telegram',
-          statusPengiriman: 'Gagal',
-        },
-      })
+      await saveNotificationLog(telemetriId, pesan, 'Telegram', 'Gagal')
     }
+  } else {
+    console.log(`[Telegram] Dilewati (aktif=${telegramAktif}, chatId=${Boolean(telegramChatId)}, token=${Boolean(tgToken)})`)
   }
 
-  // 2. WhatsApp
+  // 2. WhatsApp (Fonnte)
   if (whatsappAktif && whatsappNomor) {
-    if (!waUrl || waUrl.trim() === '' || !waToken || waToken.trim() === '') {
-      // Simulation mode if either URL or Token is missing
-      console.log(`[SIMULATION WhatsApp] Sending to ${whatsappNomor}: ${pesan}`)
-      await prisma.notifikasi.create({
-        data: {
-          telemetriId: telemetriId ?? null,
-          pesan,
-          kanal: 'WhatsApp',
-          statusPengiriman: 'Terkirim',
-        },
-      })
+    const waMessage = formatWhatsAppMessage(pesan)
+    const target = normalizeWhatsAppTarget(whatsappNomor)
+
+    if (!waUrl || !waToken) {
+      console.log(`[SIMULATION WhatsApp] target=${target} (env URL/Token kosong)`)
+      await saveNotificationLog(telemetriId, waMessage, 'WhatsApp', 'Simulasi')
     } else {
       try {
-        // Normalisasi nomor telepon tujuan
-        let target = whatsappNomor.replace(/[\s\-+]/g, '')
-        if (target.startsWith('08')) {
-          target = '628' + target.slice(2)
-        }
-
         const res = await fetch(waUrl, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': waToken,
+            Authorization: waToken,
           },
           body: JSON.stringify({
             target,
-            message: pesan,
+            message: waMessage,
           }),
+          signal: AbortSignal.timeout(10000),
         })
 
-        let data: { status?: boolean; reason?: string } = {}
+        let data: FonnteResponse = {}
         try {
-          data = (await res.json()) as { status?: boolean; reason?: string }
+          data = (await res.json()) as FonnteResponse
         } catch {
-          // ignore non-json response
+          // biarkan kosong jika respons bukan JSON
         }
 
-        const isSuccess = res.ok && data.status !== false
-        if (!isSuccess && data.reason) {
-          console.error('WhatsApp notification error reason:', data.reason)
+        whatsappSent = res.ok && data.status !== false
+        if (whatsappSent) {
+          console.log(`[WhatsApp] Terkirim (http=${res.status}, target=${target}, telemetriId=${telemetriId ?? '-'})`)
+        } else {
+          console.error(`[WhatsApp] Gagal (http=${res.status}, target=${target}, status=${String(data.status)}, reason=${data.reason ?? '-'})`)
         }
 
-        const statusPengiriman = isSuccess ? 'Terkirim' : 'Gagal'
-
-        await prisma.notifikasi.create({
-          data: {
-            telemetriId: telemetriId ?? null,
-            pesan,
-            kanal: 'WhatsApp',
-            statusPengiriman,
-          },
-        })
+        await saveNotificationLog(telemetriId, waMessage, 'WhatsApp', whatsappSent ? 'Terkirim' : 'Gagal')
       } catch (error: unknown) {
         console.error('WhatsApp notification error:', error instanceof Error ? error.message : String(error))
-        await prisma.notifikasi.create({
-          data: {
-            telemetriId: telemetriId ?? null,
-            pesan,
-            kanal: 'WhatsApp',
-            statusPengiriman: 'Gagal',
-          },
-        })
+        await saveNotificationLog(telemetriId, waMessage, 'WhatsApp', 'Gagal')
       }
     }
+  } else {
+    console.log(`[WhatsApp] Dilewati (aktif=${whatsappAktif}, nomor=${Boolean(whatsappNomor)})`)
+  }
+
+  return {
+    telegramSent,
+    whatsappSent,
+    anySent: telegramSent || whatsappSent,
   }
 }
