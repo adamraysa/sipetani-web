@@ -81,13 +81,23 @@ export async function GET() {
     })
 
     // If no specific peringatan logs, get recent alert telemetry
-    let riwayatPeringatan = historyLogs.map((log) => ({
-      id: log.id,
-      parameter: log.judul.includes('Suhu') ? 'Suhu' : 'Kelembapan',
-      nilai: log.deskripsi.match(/\d+(\.\d+)?%?/)?.[0] || '72%',
-      waktuKejadian: formatWibIso(log.waktuKejadian),
-      status: log.judul.includes('aman') || log.judul.includes('Ditangani') ? 'Ditangani' : 'Lewati Batas Aman',
-    }))
+    let riwayatPeringatan = historyLogs.map((log) => {
+      let param = 'Suhu'
+      if (log.judul.includes('Suhu & Kelembapan')) {
+        param = 'Suhu & Kelembapan'
+      } else if (log.judul.includes('Suhu')) {
+        param = 'Suhu'
+      } else if (log.judul.includes('Kelembapan')) {
+        param = 'Kelembapan'
+      }
+      return {
+        id: log.id,
+        parameter: param,
+        nilai: log.deskripsi.match(/\d+(\.\d+)?%?/)?.[0] || '-',
+        waktuKejadian: formatWibIso(log.waktuKejadian),
+        status: log.judul.includes('aman') || log.judul.includes('Ditangani') ? 'Ditangani' : 'Lewati Batas Aman',
+      }
+    })
 
     if (riwayatPeringatan.length === 0 && latest) {
       riwayatPeringatan = [

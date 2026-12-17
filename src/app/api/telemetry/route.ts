@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { formatWibIso, formatWibDisplay, getMinuteDifference } from '@/lib/time'
 import { sendAlertNotification } from '@/lib/notifier'
+import { buildDangerAlertMessage } from '@/lib/alert-template'
 
 export async function POST(request: Request) {
   try {
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
     }
     const nodeSensor = await prisma.nodeSensor.findUnique({
       where: { kodePerangkat: device_id },
-      include: { gudang: { include: { threshold: true, kontakNotifikasi: true } } },
+      include: { gudang: { include: { threshold: true, kontakNotifikasi: { orderBy: { id: 'asc' } } } } },
     })
     if (!nodeSensor || nodeSensor.deviceToken !== token) {
       return NextResponse.json({ status: 'error', message: 'Token perangkat tidak valid' }, { status: 401 })
@@ -78,21 +79,43 @@ export async function POST(request: Request) {
         if (!suhuAman) pelanggaran.push(`Suhu: ${s}°C (Batas: ${th.suhuMinimum}-${th.suhuMaksimum}°C)`)
         if (!kebAman) pelanggaran.push(`Kelembapan: ${k}% (Batas: ${th.kelembapanMinimum}-${th.kelembapanMaksimum}%)`)
 
-        const pesan = `⚠️ <b>SIPETANI ALERT: KONDISI BAHAYA</b>\n\nGudang: <b>${gudang.namaGudang}</b>\nWaktu: ${dispWib}\n\n<b>Pelanggaran:</b>\n` +
-          pelanggaran.map(p => `• ${p}`).join('\n') + `\n\n<b>Rekomendasi Tindakan:</b>\n01. Periksa ventilasi gudang.\n02. Buka ventilasi / nyalakan exhaust.\n03. Periksa kondisi komoditas.`
-
-        const contact = gudang.kontakNotifikasi[0]
-        await sendAlertNotification({
-          pesan,
-          telemetriId: telemetri.id,
-          whatsappNomor: contact?.whatsappAktif ? contact.nomorWhatsApp : null,
-          telegramChatId: contact?.telegramAktif ? contact.telegramChatId : null,
-          whatsappAktif: contact?.whatsappAktif ?? true,
-          telegramAktif: contact?.telegramAktif ?? true,
+        const pesan = buildDangerAlertMessage({
+          namaGudang: gudang.namaGudang,
+          waktuDisplay: dispWib,
+          pelanggaran,
+          isTest: false,
         })
 
-        await prisma.catatanKejadian.create({ data: { gudangId: gudang.id, kategori: 'Peringatan', judul: 'Peringatan dini dikirim', deskripsi: `Peringatan bahaya dikirim.` } })
-        alertTerkirim = true
+        const contact = gudang.kontakNotifikasi[0]
+        const notifResult = await sendAlertNotification({
+          pesan,
+          telemetriId: telemetri.id,
+          whatsappNomor: contact?.nomorWhatsApp,
+          telegramChatId: contact?.telegramChatId,
+          whatsappAktif: contact?.whatsappAktif ?? false,
+          telegramAktif: contact?.telegramAktif ?? false,
+        })
+
+        if (notifResult.anySent) {
+          let judulPeringatan = 'Peringatan: Lewati Batas Aman'
+          if (!suhuAman && !kebAman) {
+            judulPeringatan = 'Peringatan: Suhu & Kelembapan'
+          } else if (!suhuAman) {
+            judulPeringatan = 'Peringatan: Suhu'
+          } else if (!kebAman) {
+            judulPeringatan = 'Peringatan: Kelembapan'
+          }
+
+          await prisma.catatanKejadian.create({
+            data: {
+              gudangId: gudang.id,
+              kategori: 'Peringatan',
+              judul: judulPeringatan,
+              deskripsi: pelanggaran.join(' | '),
+            },
+          })
+          alertTerkirim = true
+        }
       }
     }
 
