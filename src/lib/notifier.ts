@@ -35,7 +35,7 @@ export async function sendAlertNotification({
           parse_mode: 'HTML',
         }),
       })
-      const data = await res.json()
+      const data = (await res.json()) as { ok?: boolean }
       const statusPengiriman = res.ok && data.ok ? 'Terkirim' : 'Gagal'
 
       await prisma.notifikasi.create({
@@ -46,8 +46,8 @@ export async function sendAlertNotification({
           statusPengiriman,
         },
       })
-    } catch (error) {
-      console.error('Telegram notification error:', error)
+    } catch (error: unknown) {
+      console.error('Telegram notification error:', error instanceof Error ? error.message : String(error))
       await prisma.notifikasi.create({
         data: {
           telemetriId: telemetriId ?? null,
@@ -92,9 +92,9 @@ export async function sendAlertNotification({
           }),
         })
 
-        let data: any = {}
+        let data: { status?: boolean; reason?: string } = {}
         try {
-          data = await res.json()
+          data = (await res.json()) as { status?: boolean; reason?: string }
         } catch {
           // ignore non-json response
         }
@@ -114,8 +114,8 @@ export async function sendAlertNotification({
             statusPengiriman,
           },
         })
-      } catch (error) {
-        console.error('WhatsApp notification error:', error)
+      } catch (error: unknown) {
+        console.error('WhatsApp notification error:', error instanceof Error ? error.message : String(error))
         await prisma.notifikasi.create({
           data: {
             telemetriId: telemetriId ?? null,
